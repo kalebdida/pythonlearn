@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Predict First: guess the output, then watch Python run</title>
+  <meta name="description" content="A Python learning tool for beginners: predict what a loop prints before you run it, then see exactly where your mental model and the program split.">
+  <meta name="color-scheme" content="dark light">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1020'/%3E%3Ccircle cx='11' cy='22' r='3' fill='%237cc8ff'/%3E%3Ccircle cx='17' cy='15' r='3' fill='%237cc8ff'/%3E%3Ccircle cx='23' cy='8' r='3' fill='%23ffb36b'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
+      "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
+      "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    }
+  }
+  </script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the exercise</a>
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"></span>
+      <div>
+        <h1>Predict First</h1>
+        <p class="tagline">Guess what the code prints. Then watch where your guess and Python split.</p>
+      </div>
+    </div>
+    <nav class="tools" aria-label="Settings">
+      <button type="button" id="stats-btn" class="ghost-btn">My progress</button>
+      <button type="button" id="lite-toggle" class="ghost-btn" aria-pressed="false">Lite mode: off</button>
+      <button type="button" id="theme-toggle" class="ghost-btn" aria-pressed="false">Light mode</button>
+    </nav>
+  </header>
+
+  <main id="main">
+    <div class="picker" role="group" aria-label="Choose an exercise">
+      <button type="button" id="prev" class="ghost-btn" aria-label="Previous exercise">←</button>
+      <label class="sr-only" for="exercise-select">Exercise</label>
+      <select id="exercise-select"></select>
+      <button type="button" id="next" class="ghost-btn" aria-label="Next exercise">→</button>
+      <div id="dots" class="dots" role="group" aria-label="All exercises"></div>
+    </div>
+
+    <div class="layout">
+      <section class="col learn" aria-labelledby="ex-title">
+        <div class="card code-card">
+          <div class="card-head">
+            <h2 id="ex-title">Loading…</h2>
+            <p id="ex-topic" class="muted"></p>
+          </div>
+          <p id="ex-change" class="change" hidden></p>
+          <pre class="code" aria-label="Python code (read-only)"><code id="code"></code></pre>
+        </div>
+
+        <div class="card predict-card">
+          <label for="prediction" class="step-label"><span class="num">1</span> What will this print? Type one line per printed line.</label>
+          <div class="pred-box">
+            <pre id="gutter" class="gutter" aria-hidden="true">1</pre>
+            <textarea id="prediction" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-describedby="run-hint"></textarea>
+          </div>
+          <div class="actions">
+            <button type="button" id="lock" class="btn" disabled>Lock in my prediction</button>
+            <button type="button" id="edit" class="ghost-btn" hidden>Edit prediction</button>
+            <button type="button" id="run" class="btn primary" disabled><span class="num">2</span> Run the code</button>
+          </div>
+          <p id="run-hint" class="muted small">Run stays locked until you commit to a prediction.</p>
+          <p id="py-status" class="status" role="status" hidden></p>
+          <p class="muted small kbd-hint">Tip: <kbd>Ctrl</kbd> + <kbd>Enter</kbd> locks in your prediction, then runs.</p>
+        </div>
+
+        <div id="results" class="card results" hidden>
+          <h2 class="step-label"><span class="num">3</span> Your prediction vs. the program</h2>
+          <p id="verdict" class="verdict" tabindex="-1"></p>
+          <table id="compare" class="compare"></table>
+          <h3>Why</h3>
+          <p id="explain" class="explain"></p>
+          <div id="challenge" class="challenge" hidden>
+            <button type="button" id="challenge-btn" class="btn">Change one thing and predict again</button>
+            <button type="button" id="back-btn" class="ghost-btn" hidden>Back to the original</button>
+            <button type="button" id="next-btn" class="ghost-btn">Next exercise →</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="col see" aria-label="Visual and step-through">
+        <div id="scene" class="card scene">
+          <div id="scene-stage" class="scene-stage">
+            <div id="lite-host" class="lite-host"></div>
+            <div class="scene-empty" aria-hidden="true">
+              <p>Your spiral appears here after you run the code.</p>
+            </div>
+          </div>
+          <div class="scene-foot">
+            <div class="legend" aria-hidden="true"><span class="sw real"></span> Python <span class="sw ghost"></span> Your prediction <span class="sw warm"></span> First split</div>
+            <p id="scene-status" class="muted small" role="status"></p>
+            <p id="scene-text" class="scene-text"></p>
+            <button type="button" id="jump" class="btn warm" hidden>Jump to where it split</button>
+          </div>
+        </div>
+
+        <div id="stepper" class="card stepper" hidden>
+          <h2 class="step-label"><span class="num">4</span> Step through it</h2>
+          <div class="step-controls" role="group" aria-label="Step controls (arrow keys work here)">
+            <button type="button" id="step-first" class="ghost-btn" aria-label="First step">⏮</button>
+            <button type="button" id="step-prev" class="btn" aria-label="Previous step">◀ Back</button>
+            <button type="button" id="step-next" class="btn primary" aria-label="Next step">Next ▶</button>
+            <button type="button" id="step-last" class="ghost-btn" aria-label="Last step">⏭</button>
+          </div>
+          <p id="step-pos" class="step-pos" aria-live="polite"></p>
+          <dl class="now">
+            <dt>Variables now</dt><dd id="step-now" class="mono"></dd>
+            <dt>Printed so far</dt><dd><pre id="step-out" class="mono out"></pre></dd>
+          </dl>
+          <div class="table-wrap"><table id="iter-table" class="iter-table"></table></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <p>Runs entirely in your browser. No accounts, no analytics, nothing you type is sent anywhere. Progress is saved only on this device.</p>
+    <p><a href="https://github.com/kalebdida/pythonlearn">Source on GitHub</a> · Made by <a href="https://kalebdida.github.io">Kaleb Dida</a></p>
+  </footer>
+
+  <dialog id="stats" aria-labelledby="stats-title">
+    <form method="dialog">
+      <h2 id="stats-title">My progress</h2>
+      <p class="muted small">Only you can see this. It is stored in this browser and nowhere else.</p>
+      <div id="stats-body"></div>
+      <div class="actions">
+        <button type="button" id="stats-reset" class="ghost-btn">Clear my progress</button>
+        <button class="btn primary" value="close">Close</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="live" class="sr-only" aria-live="polite"></div>
+</body>
+</html>
